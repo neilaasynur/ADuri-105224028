@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { tambahUlasan } from "@/app/katalog/ulasan-actions";
 import type { StatusForm } from "@/lib/status-form";
 
@@ -11,6 +11,8 @@ export default function FormUlasan({ itemId }: { itemId: number }) {
     tambahUlasan.bind(null, itemId),
     awal
   );
+  const [komentar, setKomentar] = useState("");
+  const sisa = 500 - komentar.length; // nilai turunan: dihitung setiap render
   const g = status.galat;
 
   return (
@@ -79,9 +81,12 @@ export default function FormUlasan({ itemId }: { itemId: number }) {
           minLength={5}
           maxLength={500}
           rows={3}
+          value={komentar}
+          onChange={(e) => setKomentar(e.target.value)}
           placeholder="Tuliskan pengalaman rasa, kelembutan daging buah, dan aroma durian..."
           className="mt-1 block w-full rounded-xl border border-[#dedbcf] bg-white px-3 py-2 text-sm text-[#26321f] focus:outline-none focus:ring-2 focus:ring-[#31572c]"
         />
+        <p className="mt-1 text-xs text-neutral-500">{sisa} karakter tersisa</p>
         {g?.komentar && (
           <p className="mt-1 text-xs text-red-600 font-medium">⚠️ {g.komentar[0]}</p>
         )}
