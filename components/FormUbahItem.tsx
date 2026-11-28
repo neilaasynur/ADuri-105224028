@@ -86,17 +86,19 @@ export default function FormUbahItem({ item }: { item: Item }) {
       </div>
 
       {/* Kolom 4: Ketersediaan */}
-      <div className="flex items-center gap-3">
-        <input
+      <div>
+        <label htmlFor="tersedia" className="block text-xs sm:text-sm font-bold text-[#26321f]">
+          Ketersediaan
+        </label>
+        <select
           id="tersedia"
           name="tersedia"
-          type="checkbox"
-          defaultChecked={item.tersedia}
-          className="h-4 w-4 rounded border-neutral-300 text-[#31572c] focus:ring-[#31572c]"
-        />
-        <label htmlFor="tersedia" className="text-xs sm:text-sm text-neutral-700">
-          Tersedia untuk dipesan di kebun
-        </label>
+          defaultValue={String(item.tersedia)}
+          className="mt-1.5 block w-full rounded-xl border border-[#dedbcf] bg-[#faf8f1] px-3.5 py-2.5 text-sm text-[#26321f] focus:outline-none focus:ring-2 focus:ring-[#31572c]"
+        >
+          <option value="true">Tersedia</option>
+          <option value="false">Tidak tersedia</option>
+        </select>
       </div>
 
       <div className="flex items-center gap-4 pt-4 border-t border-[#dedbcf]">

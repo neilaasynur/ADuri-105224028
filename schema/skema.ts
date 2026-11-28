@@ -16,7 +16,6 @@ export const skemaPembayaran = z.object({
     .min(3, "Nama lengkap minimal 3 karakter")
     .max(80, "Nama lengkap maksimal 80 karakter")
     .regex(NAMA_HURUF_REGEX, "Nama lengkap harus diisi dengan huruf abjad (tidak boleh mengandung angka atau simbol)"),
-
   phone: z
     .string()
     .trim()
@@ -115,7 +114,7 @@ export const skemaItem = z.object({
     .trim()
     .min(10, "Deskripsi rasa & panen minimal 10 karakter")
     .max(300, "Deskripsi rasa & panen maksimal 300 karakter"),
-  tersedia: z.boolean().default(true),
+  tersedia: z.stringbool().default(true),
 });
 
 export type MasukanItem = z.infer<typeof skemaItem>;

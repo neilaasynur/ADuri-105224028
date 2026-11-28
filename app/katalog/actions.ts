@@ -9,9 +9,13 @@ import { skemaItem } from "@/lib/skema";
 import type { StatusForm } from "@/lib/status-form";
 
 function bacaForm(formData: FormData) {
+  const tersedia = formData.get("tersedia");
   return skemaItem.safeParse({
     ...Object.fromEntries(formData),
-    tersedia: formData.get("tersedia") === "on",
+    tersedia:
+      tersedia === "true" || tersedia === "false"
+        ? tersedia
+        : String(tersedia === "on"),
   });
 }
 
