@@ -1,0 +1,483 @@
+openapi: 3.1.0
+info:
+  title: API Katalog Item & Ulasan ADURI
+  version: 1.0.0
+  description: >-
+    Spesifikasi OpenAPI 3.1.0 untuk layanan REST API v1 katalog Item dan Ulasan
+    berbasis Next.js App Router, Prisma, Zod, dan RFC 9457 Problem Details.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Server pengembangan lokal
+security: []
+tags:
+  - name: Item
+    description: Operasi CRUD dan kueri koleksi Item
+  - name: Ulasan
+    description: Operasi pembacaan relasi Ulasan milik Item
+
+paths:
+  /item:
+    get:
+      tags:
+        - Item
+      operationId: listItems
+      summary: Mengambil daftar item dengan paginasi dan filter
+      parameters:
+        - name: halaman
+          in: query
+          required: false
+          description: Nomor halaman (dimulai dari 1)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: batas
+          in: query
+          required: false
+          description: Jumlah item per halaman (maksimal 50)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+        - name: kategori
+          in: query
+          required: false
+          description: Filter berdasarkan kategori item
+          schema:
+            $ref: "#/components/schemas/Kategori"
+        - name: tersedia
+          in: query
+          required: false
+          description: Filter berdasarkan status ketersediaan item
+          schema:
+            type: boolean
+        - name: cari
+          in: query
+          required: false
+          description: Kata kunci pencarian pada judul atau deskripsi (case-insensitive)
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+      responses:
+        "200":
+          description: Daftar item berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemCollectionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags:
+        - Item
+      operationId: createItem
+      summary: Menambahkan item baru ke katalog
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateItemInput"
+      responses:
+        "201":
+          description: Item baru berhasil dibuat
+          headers:
+            Location:
+              description: Path resource item yang baru dibuat (/api/v1/item/{id})
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /item/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ItemIdParam"
+    get:
+      tags:
+        - Item
+      operationId: getItemById
+      summary: Mengambil detail item beserta daftar ulasannya
+      responses:
+        "200":
+          description: Detail item ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemWithUlasanResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    patch:
+      tags:
+        - Item
+      operationId: updateItem
+      summary: Memperbarui sebagian data item (minimal satu field)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateItemInput"
+      responses:
+        "200":
+          description: Item berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemDetailResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags:
+        - Item
+      operationId: deleteItem
+      summary: Menghapus item berdasarkan ID
+      responses:
+        "204":
+          description: Item berhasil dihapus (tanpa body)
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /item/{id}/ulasan:
+    parameters:
+      - $ref: "#/components/parameters/ItemIdParam"
+    get:
+      tags:
+        - Ulasan
+      operationId: listItemUlasan
+      summary: Mengambil daftar ulasan milik item tertentu
+      responses:
+        "200":
+          description: Daftar ulasan item berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemUlasanCollectionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  parameters:
+    ItemIdParam:
+      name: id
+      in: path
+      required: true
+      description: ID numerik unik milik Item (bilangan bulat positif)
+      schema:
+        type: integer
+        minimum: 1
+
+  schemas:
+    Kategori:
+      type: string
+      enum:
+        - lokal
+        - unggulan
+        - premium
+        - energi
+        - lingkungan
+        - kampus
+
+    Item:
+      type: object
+      required:
+        - id
+        - judul
+        - kategori
+        - deskripsi
+        - tersedia
+        - gambar
+        - dibuatPada
+      properties:
+        id:
+          type: integer
+        judul:
+          type: string
+        kategori:
+          $ref: "#/components/schemas/Kategori"
+        deskripsi:
+          type: string
+        tersedia:
+          type: boolean
+        gambar:
+          type:
+            - string
+            - "null"
+        dibuatPada:
+          type: string
+          format: date-time
+
+    UlasanRingkas:
+      type: object
+      required:
+        - id
+        - nama
+        - nilai
+        - komentar
+        - dibuatPada
+      properties:
+        id:
+          type: integer
+        nama:
+          type: string
+        nilai:
+          type: integer
+        komentar:
+          type: string
+        dibuatPada:
+          type: string
+          format: date-time
+
+    Ulasan:
+      allOf:
+        - $ref: "#/components/schemas/UlasanRingkas"
+        - type: object
+          required:
+            - itemId
+          properties:
+            itemId:
+              type: integer
+
+    ItemWithUlasan:
+      allOf:
+        - $ref: "#/components/schemas/Item"
+        - type: object
+          required:
+            - ulasan
+          properties:
+            ulasan:
+              type: array
+              items:
+                $ref: "#/components/schemas/UlasanRingkas"
+
+    ItemSummary:
+      type: object
+      required:
+        - id
+        - judul
+      properties:
+        id:
+          type: integer
+        judul:
+          type: string
+
+    CreateItemInput:
+      type: object
+      required:
+        - judul
+        - kategori
+        - deskripsi
+      properties:
+        judul:
+          type: string
+          minLength: 3
+          maxLength: 80
+        kategori:
+          $ref: "#/components/schemas/Kategori"
+        deskripsi:
+          type: string
+          minLength: 10
+          maxLength: 300
+        tersedia:
+          type: boolean
+          default: true
+        gambar:
+          type:
+            - string
+            - "null"
+          minLength: 1
+          maxLength: 500
+
+    UpdateItemInput:
+      type: object
+      minProperties: 1
+      properties:
+        judul:
+          type: string
+          minLength: 3
+          maxLength: 80
+        kategori:
+          $ref: "#/components/schemas/Kategori"
+        deskripsi:
+          type: string
+          minLength: 10
+          maxLength: 300
+        tersedia:
+          type: boolean
+        gambar:
+          type:
+            - string
+            - "null"
+          minLength: 1
+          maxLength: 500
+
+    PaginationMeta:
+      type: object
+      required:
+        - halaman
+        - batas
+        - total
+        - totalHalaman
+      properties:
+        halaman:
+          type: integer
+        batas:
+          type: integer
+        total:
+          type: integer
+        totalHalaman:
+          type: integer
+
+    ItemCollectionResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Item"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+
+    ItemDetailResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Item"
+
+    ItemWithUlasanResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/ItemWithUlasan"
+
+    ItemUlasanCollectionResponse:
+      type: object
+      required:
+        - item
+        - data
+        - meta
+      properties:
+        item:
+          $ref: "#/components/schemas/ItemSummary"
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ulasan"
+        meta:
+          type: object
+          required:
+            - total
+          properties:
+            total:
+              type: integer
+
+    ProblemDetails:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - detail
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        formErrors:
+          type: array
+          items:
+            type: string
+
+  responses:
+    BadRequest:
+      description: Permintaan tidak valid (parameter atau body JSON rusak)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotFound:
+      description: Resource tidak ditemukan
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Conflict:
+      description: Konflik data (duplikat unik atau relasi onDelete Restrict)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    UnprocessableEntity:
+      description: Validasi isi permintaan gagal
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    InternalServerError:
+      description: Kesalahan internal server
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
