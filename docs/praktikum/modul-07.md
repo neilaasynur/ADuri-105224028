@@ -2,7 +2,7 @@
 
 **Nama/NIM** : Neila Faaizah Asynur / 105224028  
 **Repositori** : [https://github.com/neilaasynur/ADuri-105224028/tree/praktikum/modul-07](https://github.com/neilaasynur/ADuri-105224028/tree/praktikum/modul-07)  
-**Pull request** : `[Lampirkan tautan PR praktikum/modul-07 -> main setelah PR dibuat]`
+**Pull request** : [https://github.com/neilaasynur/ADuri-105224028/pull/8](https://github.com/neilaasynur/ADuri-105224028/pull/8)
 
 ---
 
