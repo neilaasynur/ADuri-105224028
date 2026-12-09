@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
@@ -87,6 +88,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       data: dataUpdate,
     });
 
+    revalidateTag("item", "max");
+
     return NextResponse.json({ data: itemTerbarui });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -124,6 +127,8 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     await prisma.item.delete({
       where: { id: param.id },
     });
+
+    revalidateTag("item", "max");
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {

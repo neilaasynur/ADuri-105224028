@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -88,6 +89,8 @@ export async function POST(request: NextRequest) {
         ...(gambar !== undefined ? { gambar } : {}),
       },
     });
+
+    revalidateTag("item", "max");
 
     return NextResponse.json(
       { data: itemBaru },

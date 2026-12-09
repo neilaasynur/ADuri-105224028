@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:run": "vitest run",
+    "test:watch": "vitest",
+    "db:test": "dotenv -e .env.test -- prisma migrate deploy"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -30,6 +32,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.1.2",
     "dotenv": "^18.0.9",
+    "dotenv-cli": "^11.1.0",
     "eslint": "^9",
     "eslint-config-next": "^16.5.0",
     "prisma": "^7.10.1",

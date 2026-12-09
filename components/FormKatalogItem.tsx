@@ -58,9 +58,6 @@ export default function FormKatalogItem() {
           <option value="lokal">lokal</option>
           <option value="unggulan">unggulan</option>
           <option value="premium">premium</option>
-          <option value="energi">energi</option>
-          <option value="lingkungan">lingkungan</option>
-          <option value="kampus">kampus</option>
         </select>
         {g?.kategori && (
           <p className="mt-1 text-xs text-red-600 font-medium">⚠️ {g.kategori[0]}</p>

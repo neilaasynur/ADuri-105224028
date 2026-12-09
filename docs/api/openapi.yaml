@@ -17,6 +17,8 @@ tags:
     description: Operasi CRUD dan kueri koleksi Item
   - name: Ulasan
     description: Operasi pembacaan relasi Ulasan milik Item
+  - name: Cuaca
+    description: Operasi konsumsi layanan cuaca eksternal (Open-Meteo)
 
 paths:
   /item:
@@ -198,6 +200,36 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /cuaca:
+    get:
+      tags:
+        - Cuaca
+      operationId: ambilCuaca
+      summary: Mengambil informasi cuaca terkini di sekitar kebun durian ADuri (Kampar, Riau)
+      responses:
+        "200":
+          description: Data cuaca terkini berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - suhuC
+                  - waktu
+                properties:
+                  suhuC:
+                    type: number
+                    example: 31.2
+                  waktu:
+                    type: string
+                    example: "2026-10-16T15:30"
+        "503":
+          description: Layanan cuaca eksternal tidak tersedia
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+
 components:
   parameters:
     ItemIdParam:
@@ -216,9 +248,6 @@ components:
         - lokal
         - unggulan
         - premium
-        - energi
-        - lingkungan
-        - kampus
 
     Item:
       type: object

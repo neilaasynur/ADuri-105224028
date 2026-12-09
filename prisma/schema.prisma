@@ -14,9 +14,6 @@ enum Kategori {
   lokal
   unggulan
   premium
-  energi
-  lingkungan
-  kampus
 }
 
 model Item {

@@ -1,0 +1,36 @@
+import { NextRequest } from "next/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/eksternal/cuaca", () => ({
+  ambilCuaca: vi.fn(),
+}));
+
+import { ambilCuaca } from "@/lib/eksternal/cuaca";
+import { GET } from "@/app/api/v1/cuaca/route";
+
+const reqCuaca = () => new NextRequest("http://localhost/api/v1/cuaca");
+
+describe("GET /api/v1/cuaca", () => {
+  it("200 dan no-store bila data tersedia", async () => {
+    vi.mocked(ambilCuaca).mockResolvedValue({
+      suhuC: 31.2,
+      waktu: "2026-10-16T15:30",
+    });
+
+    const res = await GET(reqCuaca());
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(await res.json()).toEqual({
+      suhuC: 31.2,
+      waktu: "2026-10-16T15:30",
+    });
+  });
+
+  it("503 Problem Details bila layanan gagal", async () => {
+    vi.mocked(ambilCuaca).mockResolvedValue(null);
+
+    const res = await GET(reqCuaca());
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Content-Type")).toContain("application/problem+json");
+  });
+});

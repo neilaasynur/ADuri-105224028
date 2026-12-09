@@ -1,10 +1,4 @@
-export type Kategori =
-  | "lokal"
-  | "unggulan"
-  | "premium"
-  | "energi"
-  | "lingkungan"
-  | "kampus";
+export type Kategori = "lokal" | "unggulan" | "premium";
 
 export interface Item {
   id: number;
