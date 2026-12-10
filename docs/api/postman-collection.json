@@ -1,0 +1,131 @@
+{
+  "info": {
+    "name": "API Katalog Item & Ulasan ADuri (Modul 8-9)",
+    "description": "Koleksi endpoint REST API v1 ADuri Kebun Durian Riau (Item, Ulasan, dan Cuaca) sesuai docs/api/openapi.yaml.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Item",
+      "item": [
+        {
+          "name": "Daftar Item (GET /item)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/item?halaman=1&batas=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["item"],
+              "query": [
+                { "key": "halaman", "value": "1" },
+                { "key": "batas", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tambah Item (POST /item)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"judul\": \"Durian Bawor Kampar\",\n  \"kategori\": \"unggulan\",\n  \"deskripsi\": \"Daging tebal berwarna jingga keemasan dengan rasa manis legit khas kebun ADuri.\",\n  \"tersedia\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/item",
+              "host": ["{{baseUrl}}"],
+              "path": ["item"]
+            }
+          }
+        },
+        {
+          "name": "Detail Item (GET /item/:id)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/item/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["item", "1"]
+            }
+          }
+        },
+        {
+          "name": "Perbarui Item (PATCH /item/:id)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tersedia\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/item/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["item", "1"]
+            }
+          }
+        },
+        {
+          "name": "Hapus Item (DELETE /item/:id)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/item/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["item", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ulasan",
+      "item": [
+        {
+          "name": "Daftar Ulasan Item (GET /item/:id/ulasan)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/item/1/ulasan",
+              "host": ["{{baseUrl}}"],
+              "path": ["item", "1", "ulasan"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cuaca",
+      "item": [
+        {
+          "name": "Cuaca Kebun ADuri (GET /cuaca)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cuaca",
+              "host": ["{{baseUrl}}"],
+              "path": ["cuaca"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

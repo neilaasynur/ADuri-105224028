@@ -5,9 +5,6 @@ export const KATEGORI_VALUES = [
   "lokal",
   "unggulan",
   "premium",
-  "energi",
-  "lingkungan",
-  "kampus",
 ] as const;
 
 // Validasi Parameter ID rute (integer positif sesuai tipe Int pada Prisma)

@@ -60,9 +60,6 @@ export default function FormUbahItem({ item }: { item: Item }) {
           <option value="lokal">lokal</option>
           <option value="unggulan">unggulan</option>
           <option value="premium">premium</option>
-          <option value="energi">energi</option>
-          <option value="lingkungan">lingkungan</option>
-          <option value="kampus">kampus</option>
         </select>
       </div>
 

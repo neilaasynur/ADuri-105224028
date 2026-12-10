@@ -100,7 +100,7 @@ export const skemaItem = z.object({
     .trim()
     .min(3, "Judul/nama varietas minimal 3 karakter")
     .max(80, "Judul/nama varietas maksimal 80 karakter"),
-  kategori: z.enum(["lokal", "unggulan", "premium", "energi", "lingkungan", "kampus"], {
+  kategori: z.enum(["lokal", "unggulan", "premium"], {
     error: "Pilih salah satu kategori varietas",
   }),
   harga: z.coerce
