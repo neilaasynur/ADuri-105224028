@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import NotifikasiPopUp from "@/components/NotifikasiPopUp";
-import { bacaSesi } from "@/schema/sesi";
+import { auth } from "@/lib/auth";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,8 +25,8 @@ export const metadata: Metadata = {
 };
 
 async function NavbarSesi() {
-  const sesi = await bacaSesi();
-  return <Navbar sesi={sesi ? { email: sesi.email } : null} />;
+  const sesi = await auth.api.getSession({ headers: await headers() });
+  return <Navbar sesi={sesi ? { email: sesi.user.email } : null} />;
 }
 
 export default function RootLayout({

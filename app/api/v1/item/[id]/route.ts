@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { ambilSesi } from "@/lib/dal";
+import { hapusItemMilik } from "@/lib/layanan/item";
 import {
   bacaIdParam,
   bacaJson,
@@ -17,14 +19,22 @@ type RouteContext = {
 // GET /api/v1/item/[id]
 export async function GET(request: NextRequest, context: RouteContext) {
   const instance = request.nextUrl.pathname;
+  const p = await ambilSesi();
+  if (!p) {
+    return problem(401, "Unauthorized", {
+      detail: "Silakan masuk terlebih dahulu.",
+      instance,
+    });
+  }
+
   const param = await bacaIdParam(context.params, instance);
   if (!param.ok) {
     return param.response;
   }
 
   try {
-    const item = await prisma.item.findUnique({
-      where: { id: param.id },
+    const item = await prisma.item.findFirst({
+      where: { id: param.id, pemilikId: p.id },
       include: {
         ulasan: {
           select: {
@@ -58,6 +68,14 @@ export async function GET(request: NextRequest, context: RouteContext) {
 // PATCH /api/v1/item/[id]
 export async function PATCH(request: NextRequest, context: RouteContext) {
   const instance = request.nextUrl.pathname;
+  const p = await ambilSesi();
+  if (!p) {
+    return problem(401, "Unauthorized", {
+      detail: "Silakan masuk terlebih dahulu.",
+      instance,
+    });
+  }
+
   const param = await bacaIdParam(context.params, instance);
   if (!param.ok) {
     return param.response;
@@ -74,7 +92,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   }
 
   const { judul, kategori, deskripsi, tersedia, gambar } = hasil.data;
-  const dataUpdate: Prisma.ItemUpdateInput = {
+  const dataUpdate: Prisma.ItemUpdateManyMutationInput = {
     ...(judul !== undefined ? { judul } : {}),
     ...(kategori !== undefined ? { kategori } : {}),
     ...(deskripsi !== undefined ? { deskripsi } : {}),
@@ -83,9 +101,20 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   };
 
   try {
-    const itemTerbarui = await prisma.item.update({
-      where: { id: param.id },
+    const terbarui = await prisma.item.updateMany({
+      where: { id: param.id, pemilikId: p.id },
       data: dataUpdate,
+    });
+
+    if (terbarui.count === 0) {
+      return problem(404, "Not Found", {
+        detail: `Item dengan ID ${param.id} tidak ditemukan.`,
+        instance,
+      });
+    }
+
+    const itemTerbarui = await prisma.item.findFirst({
+      where: { id: param.id, pemilikId: p.id },
     });
 
     revalidateTag("item", "max");
@@ -93,12 +122,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ data: itemTerbarui });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === "P2025") {
-        return problem(404, "Not Found", {
-          detail: `Item dengan ID ${param.id} tidak ditemukan.`,
-          instance,
-        });
-      }
       if (error.code === "P2002") {
         return problem(409, "Conflict", {
           detail: "Judul item sudah terdaftar.",
@@ -118,27 +141,32 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 // DELETE /api/v1/item/[id]
 export async function DELETE(request: NextRequest, context: RouteContext) {
   const instance = request.nextUrl.pathname;
+  const p = await ambilSesi();
+  if (!p) {
+    return problem(401, "Unauthorized", {
+      detail: "Silakan masuk terlebih dahulu.",
+      instance,
+    });
+  }
+
   const param = await bacaIdParam(context.params, instance);
   if (!param.ok) {
     return param.response;
   }
 
   try {
-    await prisma.item.delete({
-      where: { id: param.id },
-    });
+    if (!(await hapusItemMilik(p, param.id))) {
+      return problem(404, "Not Found", {
+        detail: `Item dengan ID ${param.id} tidak ditemukan.`,
+        instance,
+      });
+    }
 
     revalidateTag("item", "max");
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === "P2025") {
-        return problem(404, "Not Found", {
-          detail: `Item dengan ID ${param.id} tidak ditemukan.`,
-          instance,
-        });
-      }
       if (error.code === "P2003") {
         return problem(409, "Conflict", {
           detail:
