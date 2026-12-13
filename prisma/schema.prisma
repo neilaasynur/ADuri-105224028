@@ -55,6 +55,8 @@ model User {
   accounts      Account[]
   items         Item[]
 
+  role String? @default("PENGGUNA")
+
   @@unique([email])
   @@map("user")
 }

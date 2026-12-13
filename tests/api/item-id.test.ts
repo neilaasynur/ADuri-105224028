@@ -8,7 +8,7 @@ vi.mock("next/cache", () => ({
   cacheTag: vi.fn(),
 }));
 vi.mock("@/lib/dal", () => ({
-  ambilSesi: vi.fn().mockResolvedValue({ id: "uji-a" }),
+  ambilSesi: vi.fn().mockResolvedValue({ id: "uji-a", peran: "PENGGUNA" }),
 }));
 
 import { revalidateTag } from "next/cache";

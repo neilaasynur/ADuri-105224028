@@ -3,6 +3,7 @@ import { revalidateTag } from "next/cache";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ambilSesi } from "@/lib/dal";
+import { cakupanItem } from "@/lib/otorisasi";
 import { hapusItemMilik } from "@/lib/layanan/item";
 import {
   bacaIdParam,
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
   try {
     const item = await prisma.item.findFirst({
-      where: { id: param.id, pemilikId: p.id },
+      where: { id: param.id, ...cakupanItem(p) },
       include: {
         ulasan: {
           select: {
@@ -102,7 +103,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
   try {
     const terbarui = await prisma.item.updateMany({
-      where: { id: param.id, pemilikId: p.id },
+      where: { id: param.id, ...cakupanItem(p) },
       data: dataUpdate,
     });
 
@@ -114,7 +115,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }
 
     const itemTerbarui = await prisma.item.findFirst({
-      where: { id: param.id, pemilikId: p.id },
+      where: { id: param.id, ...cakupanItem(p) },
     });
 
     revalidateTag("item", "max");

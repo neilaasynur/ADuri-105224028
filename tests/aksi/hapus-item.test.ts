@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ambilSesi } from "@/lib/dal";
 import { hapusItem } from "@/app/dasbor/actions";
 import { prisma } from "@/lib/prisma";
-import type { Pengguna } from "@/lib/dal";
+import type { Pengguna } from "@/lib/otorisasi";
 import { A, B, buatDataUji } from "../data-uji";
 
 vi.mock("server-only", () => ({}));

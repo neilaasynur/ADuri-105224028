@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { ambilSesi } from "@/lib/dal";
+import { boleh } from "@/lib/otorisasi";
 import { skemaBuatItemApi } from "@/lib/validasi-api";
 import { buatItemMilik, hapusItemMilik } from "@/lib/layanan/item";
 
@@ -40,6 +41,9 @@ export async function buatItem(
   const p = await ambilSesi();
   if (!p) {
     return { pesan: "Silakan masuk terlebih dahulu." };
+  }
+  if (!boleh(p, "item:buat")) {
+    return { pesan: "Akses ditolak." };
   }
 
   const mentah = Object.fromEntries(fd);

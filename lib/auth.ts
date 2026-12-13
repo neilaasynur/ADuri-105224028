@@ -10,5 +10,15 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     maxPasswordLength: 128,
   },
+  user: {
+    additionalFields: {
+      role: {
+        type: ["PENGGUNA", "ADMIN"],
+        required: false,
+        defaultValue: "PENGGUNA",
+        input: false,
+      },
+    },
+  },
   plugins: [nextCookies()],
 });

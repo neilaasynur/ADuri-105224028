@@ -1,8 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import type { Pengguna } from "@/lib/dal";
 import type { MasukanBuatItemApi } from "@/lib/validasi-api";
+import { cakupanItem, type Pengguna } from "@/lib/otorisasi";
 
 export async function daftarItemPublik() {
   "use cache";
@@ -29,7 +29,7 @@ export async function daftarItemPublik() {
 
 export function daftarItemMilik(p: Pengguna) {
   return prisma.item.findMany({
-    where: { pemilikId: p.id },
+    where: cakupanItem(p),
     select: { id: true, judul: true, kategori: true, tersedia: true },
     orderBy: { id: "desc" },
   });
@@ -37,7 +37,7 @@ export function daftarItemMilik(p: Pengguna) {
 
 export async function hapusItemMilik(p: Pengguna, id: number) {
   const hasil = await prisma.item.deleteMany({
-    where: { id, pemilikId: p.id },
+    where: { id, ...cakupanItem(p) },
   });
   return hasil.count > 0;
 }
