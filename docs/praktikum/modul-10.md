@@ -108,11 +108,38 @@ Received: 204
 
 ### Uji Manual `curl` (`401`, `403`, `200`, dan Injeksi `role=ADMIN`)
 
-> **Catatan:** Tempelkan keluaran terminal uji manual `curl.exe` Anda (tanpa menyertakan nilai asli cookie `better-auth.session_token`) setelah menjalankan `npm run dev` pada langkah pengujian manual:
-> - `curl.exe -i http://localhost:3000/api/v1/pengguna` → `401 Unauthorized` (`application/problem+json`)
-> - `curl.exe -i http://localhost:3000/api/v1/pengguna -H "Cookie: better-auth.session_token=<disensor-A>"` → `403 Forbidden` (`application/problem+json`)
-> - `curl.exe -i http://localhost:3000/api/v1/pengguna -H "Cookie: better-auth.session_token=<disensor-ADMIN>"` → `200 OK`
-> - `curl.exe -i -X POST http://localhost:3000/api/auth/sign-up/email ... -d '{...,"role":"ADMIN"}'` → ditolak atau tersimpan dengan `role: "PENGGUNA"`.
+*(Nilai token cookie dan `set-cookie` disensor sesuai ketentuan keamanan repository.)*
+
+```text
+# 1. Tanpa sesi -> 401 Unauthorized
+PS D:\Kuliah\Semester 5\projek-web> curl.exe -i http://localhost:3000/api/v1/pengguna
+HTTP/1.1 401 Unauthorized
+content-type: application/problem+json
+
+{"type":"https://aduri.id/probs/unauthorized","title":"Unauthorized","status":401,"detail":"Silakan masuk terlebih dahulu."}
+
+# 2. Sesi PENGGUNA -> 403 Forbidden
+PS D:\Kuliah\Semester 5\projek-web> curl.exe -i http://localhost:3000/api/v1/pengguna -H "Cookie: better-auth.session_token=<disensor-PENGGUNA>"
+HTTP/1.1 403 Forbidden
+content-type: application/problem+json
+
+{"type":"https://aduri.id/probs/forbidden","title":"Forbidden","status":403,"detail":"Peran Anda tidak memiliki izin ini."}
+
+# 3. Sesi ADMIN (pengelola@aduri.id) -> 200 OK
+PS D:\Kuliah\Semester 5\projek-web> curl.exe -i http://localhost:3000/api/v1/pengguna -H "Cookie: better-auth.session_token=<disensor-ADMIN>"
+HTTP/1.1 200 OK
+content-type: application/json
+
+{"data":[{"id":"RHd0Kz6iSXx4N1WgAbDb9F2qbQoU5JJG","name":"neila asynur","email":"pengguna@contoh.test","role":"PENGGUNA"},{"id":"0ijrMtzF97IfrDc9IHjcSsgKDRM5P4H1","name":"Syaiful","email":"pengelola@aduri.id","role":"ADMIN"},{"id":"Q3fcWOyMxYvfiBl0BpBKlWWWldJt8LBR","name":"Neila","email":"a@contoh.test","role":"PENGGUNA"},{"id":"Ww7KfPKhVUb10lx3KIDDf5cI62J1tZw8","name":"Penyusup","email":"penyusup@contoh.test","role":"PENGGUNA"}]}
+
+# 4. Uji injeksi role=ADMIN -> tersimpan sebagai PENGGUNA
+PS D:\Kuliah\Semester 5\projek-web> curl.exe -i -X POST http://localhost:3000/api/auth/sign-up/email -H "Content-Type: application/json" -H "Origin: http://localhost:3000" -d '{\"name\":\"Penyusup\",\"email\":\"penyusup@contoh.test\",\"password\":\"rahasia-uji-123\",\"role\":\"ADMIN\"}'
+HTTP/1.1 200 OK
+content-type: application/json
+set-cookie: better-auth.session_token=<disensor>; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax
+
+{"token":"<disensor>","user":{"name":"Penyusup","email":"penyusup@contoh.test","emailVerified":false,"image":null,"createdAt":"2026-12-18T05:04:18.636Z","updatedAt":"2026-12-18T05:04:18.636Z","role":"PENGGUNA","id":"Ww7KfPKhVUb10lx3KIDDf5cI62J1tZw8"}}
+```
 
 ---
 
