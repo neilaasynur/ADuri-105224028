@@ -3,7 +3,7 @@
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import TautanNav, { Tautan } from "@/components/TautanNav";
-import { keluar } from "@/app/masuk/actions";
+import { TombolKeluar } from "@/components/TombolKeluar";
 
 const NAV_LINKS: Tautan[] = [
   { href: "/", label: "Beranda" },
@@ -108,15 +108,7 @@ export default function Navbar({ sesi }: NavbarProps) {
 
           <div className="pt-2 md:pt-0">
             {sesi ? (
-              <form action={keluar}>
-                <button
-                  type="submit"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center justify-center bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2.5 md:py-2 rounded-xl text-base md:text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white shadow-sm min-h-[44px] cursor-pointer"
-                >
-                  Keluar
-                </button>
-              </form>
+              <TombolKeluar onKlik={() => setIsOpen(false)} />
             ) : (
               <Link
                 href="/masuk"

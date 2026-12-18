@@ -7,10 +7,13 @@ vi.mock("next/cache", () => ({
   cacheLife: vi.fn(),
   cacheTag: vi.fn(),
 }));
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn().mockResolvedValue({ id: "uji-a", peran: "PENGGUNA" }),
+}));
 
 import { revalidateTag } from "next/cache";
 import { DELETE, GET, PATCH } from "@/app/api/v1/item/[id]/route";
-import { prisma } from "@/lib/prisma";
+import { buatDataUji } from "../data-uji";
 
 const req = (id: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) =>
   new NextRequest(`http://localhost/api/v1/item/${id}`, init);
@@ -26,16 +29,7 @@ const patchJson = (body: unknown) => ({
 let id = "";
 
 beforeEach(async () => {
-  await prisma.ulasan.deleteMany();
-  await prisma.item.deleteMany();
-  const item = await prisma.item.create({
-    data: {
-      judul: "Durian Kampung Uji",
-      kategori: "lokal",
-      deskripsi: "Data uji sintetis varietas durian kampung lokal.",
-      tersedia: true,
-    },
-  });
+  const item = await buatDataUji();
   id = String(item.id);
 });
 

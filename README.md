@@ -33,6 +33,7 @@
 - **Bahasa**: [TypeScript](https://www.typescriptlang.org/)
 - **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
 - **Kriptografi**: Node.js `crypto` & `bcryptjs`
+- **Autentikasi**: [Better Auth](https://www.better-auth.com/) (`better-auth@1.7.30`)
 - **Testing**: [Vitest](https://vitest.dev/)
 
 ### 6. Struktur Folder Aplikasi
