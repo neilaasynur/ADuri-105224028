@@ -51,3 +51,6 @@ next-env.d.ts
 .windsurf/
 skills-lock.json
 
+# lab cookies (Modul 11)
+.lab/
+

@@ -55,9 +55,9 @@ export const skemaBuatItemApi = skemaItem
     gambar: skemaGambar.optional(),
   });
 
-// Validasi Body PATCH /api/v1/item/[id] (parsial, minimal satu field diisi; tersedia tanpa default)
+// Validasi Body PATCH /api/v1/item/[id] (parsial, strictObject menolak field asing, minimal satu field diisi)
 export const skemaUbahItemApi = z
-  .object({
+  .strictObject({
     judul: skemaItem.shape.judul.optional(),
     kategori: skemaItem.shape.kategori.optional(),
     deskripsi: skemaItem.shape.deskripsi.optional(),
