@@ -1,17 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
+import { z } from "zod";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ambilSesi } from "@/lib/dal";
 import { cakupanItem } from "@/lib/otorisasi";
+import { catatKejadian } from "@/lib/log-keamanan";
 import { hapusItemMilik } from "@/lib/layanan/item";
 import {
   bacaIdParam,
-  bacaJson,
   problem,
-  problemValidasi,
 } from "@/lib/problem-details";
 import { skemaUbahItemApi } from "@/lib/validasi-api";
+
+const skemaId = z.coerce.number().int().positive();
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -67,8 +69,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
 }
 
 // PATCH /api/v1/item/[id]
-export async function PATCH(request: NextRequest, context: RouteContext) {
-  const instance = request.nextUrl.pathname;
+export async function PATCH(request: Request, context: RouteContext) {
+  const instance = new URL(request.url).pathname;
   const p = await ambilSesi();
   if (!p) {
     return problem(401, "Unauthorized", {
@@ -77,19 +79,15 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     });
   }
 
-  const param = await bacaIdParam(context.params, instance);
-  if (!param.ok) {
-    return param.response;
-  }
+  const id = skemaId.safeParse((await context.params).id);
+  const bodyMentah = await request.json().catch(() => null);
+  const hasil = skemaUbahItemApi.safeParse(bodyMentah);
 
-  const json = await bacaJson(request, instance);
-  if (!json.ok) {
-    return json.response;
-  }
-
-  const hasil = skemaUbahItemApi.safeParse(json.data);
-  if (!hasil.success) {
-    return problemValidasi(hasil.error, instance);
+  if (!id.success || !hasil.success) {
+    return problem(422, "Unprocessable Entity", {
+      detail: "Data atau parameter ID tidak valid.",
+      instance,
+    });
   }
 
   const { judul, kategori, deskripsi, tersedia, gambar } = hasil.data;
@@ -102,25 +100,34 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   };
 
   try {
-    const terbarui = await prisma.item.updateMany({
-      where: { id: param.id, ...cakupanItem(p) },
+    // ADMIN boleh semua item; peran lain hanya item miliknya
+    const cakupan = p.peran === "ADMIN" ? {} : { pemilikId: p.id };
+    const { count } = await prisma.item.updateMany({
+      where: { id: id.data, ...cakupan },
       data: dataUpdate,
     });
 
-    if (terbarui.count === 0) {
+    if (count === 0) {
+      catatKejadian("akses_ditolak", {
+        userId: p.id,
+        itemId: id.data,
+        rute: "PATCH /api/v1/item/[id]",
+      });
       return problem(404, "Not Found", {
-        detail: `Item dengan ID ${param.id} tidak ditemukan.`,
+        detail: `Item dengan ID ${id.data} tidak ditemukan.`,
         instance,
       });
     }
 
     const itemTerbarui = await prisma.item.findFirst({
-      where: { id: param.id, ...cakupanItem(p) },
+      where: { id: id.data, ...cakupan },
     });
 
     revalidateTag("item", "max");
 
-    return NextResponse.json({ data: itemTerbarui });
+    return NextResponse.json({
+      data: itemTerbarui ?? { id: id.data, ...dataUpdate },
+    });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002") {

@@ -5,10 +5,31 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { bacaJson, problem, problemValidasi } from "@/lib/problem-details";
 import { skemaBuatItemApi, skemaKueriItem } from "@/lib/validasi-api";
+import { cariItem } from "@/lib/layanan/item";
 
 // GET /api/v1/item?halaman=1&batas=10&kategori=unggulan&tersedia=true&cari=kampar
 export async function GET(request: NextRequest) {
   const instance = request.nextUrl.pathname;
+
+  const qParam = request.nextUrl.searchParams.get("q");
+  if (qParam !== null) {
+    const parsedQ = z.string().trim().max(50).safeParse(qParam);
+    if (!parsedQ.success) {
+      return problem(422, "Unprocessable Entity", {
+        detail: "Kata kunci pencarian maksimal 50 karakter.",
+        instance,
+      });
+    }
+    try {
+      const hasilCari = await cariItem(parsedQ.data);
+      return NextResponse.json(hasilCari);
+    } catch {
+      return problem(500, "Internal Server Error", {
+        detail: "Terjadi kesalahan saat mencari item.",
+        instance,
+      });
+    }
+  }
   const kueri = skemaKueriItem.safeParse(
     Object.fromEntries(request.nextUrl.searchParams),
   );

@@ -41,7 +41,8 @@ export default async function DetailItem({
 
       <div className="rounded-2xl border border-[#dedbcf] bg-[#faf8f1] p-5">
         <h2 className="text-xs font-bold text-[#31572c] uppercase tracking-wide mb-1">Deskripsi Varietas:</h2>
-        <p className="text-sm text-neutral-700 leading-relaxed">{item.deskripsi}</p>
+        {/* AMAN: React meng-escape teks; baris baru diatur oleh CSS */}
+        <p className="text-sm text-neutral-700 leading-relaxed whitespace-pre-line">{item.deskripsi}</p>
       </div>
 
       {/* Daftar Ulasan */}
