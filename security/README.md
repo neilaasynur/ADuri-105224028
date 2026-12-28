@@ -58,6 +58,17 @@ security/
 ├── hardening-notes.md      # [Tugas 2] Catatan pengerasan SSH, OS, dan Docker
 ├── lynis-before.txt        # [Tugas 2] Log audit Lynis sebelum hardening (Skor 59)
 ├── lynis-after.txt         # [Tugas 2] Log audit Lynis sesudah hardening (Skor 76 >= 70)
+├── nginx-aduri.conf        # [Tugas 3] Reverse proxy Nginx TLS 1.2/1.3 & log terstruktur
+├── firewall-setup.sh       # [Tugas 3] Aturan UFW firewall (tutup 3000 & 5432)
+├── nmap-after.txt          # [Tugas 3] Hasil nmap dari laptop (3000 & 5432 filtered)
+├── tls-check.txt           # [Tugas 3] Hasil verifikasi TLS 1.2/1.3 tanpa protokol usang
+├── gitleaks-report.txt     # [Tugas 3] Hasil pemindaian gitleaks riwayat penuh Git (0 leaks)
+├── backup-restore-proof.txt# [Tugas 3] Bukti backup pg_dump & restore dengan waktu tercatat
+├── detection-rules.md      # [Tugas 3] Log terpusat UTC & 3 aturan deteksi serangan
+├── alerts-sample.txt       # [Tugas 3] Bukti keluaran peringatan 3 skenario serangan + FP
+├── alert-analysis.md       # [Tugas 3] Pemilahan True Positive vs False Positive & tuning
+├── incident-playbook.md    # [Tugas 3] Playbook Incident Response (peran, DP, RTO/RPO)
+└── incident-simulation.md  # [Tugas 3] Simulasi insiden lengkap & evaluasi pascainsiden
 ├── image-scan-before.txt   # [Tugas 2] Scan Trivy awal (memuat kerentanan CRITICAL)
 ├── image-scan-after.txt    # [Tugas 2] Scan Trivy akhir (0 CRITICAL)
 └── sbom.cdx.json           # [Tugas 2] Software Bill of Materials format CycloneDX

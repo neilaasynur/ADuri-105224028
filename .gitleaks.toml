@@ -1,0 +1,8 @@
+title = "ADuri Gitleaks Config (False Positive Allowlist untuk Placeholder Dokumentasi)"
+
+[allowlist]
+description = "Allowlist placeholder contoh di .env.example/README/modul-09 dan data uji sintetis di access-tests.md"
+regexes = [
+  '''isi-dengan-32-karakter-(acak-kamu|kunci-acak)''',
+  '''DurianKamparManis123'''
+]

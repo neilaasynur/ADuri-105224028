@@ -1,0 +1,12 @@
+﻿=== BUKTI BACKUP & UJI PEMULIHAN BASIS DATA ADURI (sec-0.3) ===
+Tanggal (UTC)     : 2026-12-28T05:53:43Z
+Database Sumber   : aduri_db (PostgreSQL lokal)
+Database Pemulihan: produk_uji (basis data uji terpisah)
+Berkas Backup     : .lab/backup-aduri.sql (20047 bytes, diabaikan oleh .gitignore)
+
+1. Waktu Backup (pg_dump)    : 985 ms
+2. Waktu Pemulihan (psql)    : 400 ms
+3. Verifikasi Integritas Data:
+   - Jumlah baris tabel Item : 7
+   - Jumlah baris tabel user : 7
+Status Pemulihan             : BERHASIL (RTO aktual pemulihan = 400 ms)
