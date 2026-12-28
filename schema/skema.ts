@@ -94,7 +94,7 @@ export const skemaKunjungan = z.object({
 export type MasukanKunjungan = z.infer<typeof skemaKunjungan>;
 
 // 3. Skema Modul 5: Penambahan Varietas Durian Panen Baru (Admin/Pengelola Kebun)
-export const skemaItem = z.object({
+export const skemaItem = z.strictObject({
   judul: z
     .string()
     .trim()

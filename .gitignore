@@ -54,3 +54,11 @@ skills-lock.json
 # lab cookies (Modul 11)
 .lab/
 
+# testing & playwright (Modul 12)
+.env.test
+coverage/
+.vitest/
+test-results/
+playwright-report/
+playwright/.auth/
+

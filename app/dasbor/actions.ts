@@ -46,12 +46,16 @@ export async function buatItem(
     return { pesan: "Akses ditolak." };
   }
 
-  const mentah = Object.fromEntries(fd);
   const tersedia = fd.has("tersedia")
     ? fd.get("tersedia") === "on" || fd.get("tersedia") === "true"
     : true;
 
-  const h = skemaBuatItemApi.safeParse({ ...mentah, tersedia });
+  const h = skemaBuatItemApi.safeParse({
+    judul: fd.get("judul"),
+    kategori: fd.get("kategori"),
+    deskripsi: fd.get("deskripsi"),
+    tersedia: String(tersedia),
+  });
   if (!h.success) {
     return { pesan: "Periksa kembali isian formulir." };
   }

@@ -11,7 +11,9 @@ import type { StatusForm } from "@/lib/status-form";
 function bacaForm(formData: FormData) {
   const tersedia = formData.get("tersedia");
   return skemaItem.safeParse({
-    ...Object.fromEntries(formData),
+    judul: formData.get("judul"),
+    kategori: formData.get("kategori"),
+    deskripsi: formData.get("deskripsi"),
     tersedia:
       tersedia === "true" || tersedia === "false"
         ? tersedia
