@@ -6,6 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { bacaJson, problem, problemValidasi } from "@/lib/problem-details";
 import { skemaBuatItemApi, skemaKueriItem } from "@/lib/validasi-api";
 import { cariItem } from "@/lib/layanan/item";
+import { ambilSesi } from "@/lib/dal";
+import { boleh } from "@/lib/otorisasi";
+import { catatKejadian } from "@/lib/log-keamanan";
 
 // GET /api/v1/item?halaman=1&batas=10&kategori=unggulan&tersedia=true&cari=kampar
 export async function GET(request: NextRequest) {
@@ -88,6 +91,24 @@ export async function GET(request: NextRequest) {
 // POST /api/v1/item
 export async function POST(request: NextRequest) {
   const instance = request.nextUrl.pathname;
+  const p = await ambilSesi();
+  if (!p) {
+    return problem(401, "Unauthorized", {
+      detail: "Silakan masuk terlebih dahulu.",
+      instance,
+    });
+  }
+  if (!boleh(p, "item:buat")) {
+    catatKejadian("akses_ditolak", {
+      userId: p.id,
+      rute: "POST /api/v1/item",
+    });
+    return problem(403, "Forbidden", {
+      detail: "Peran Anda tidak memiliki izin untuk menambah item.",
+      instance,
+    });
+  }
+
   const json = await bacaJson(request, instance);
   if (!json.ok) {
     return json.response;
@@ -107,6 +128,7 @@ export async function POST(request: NextRequest) {
         kategori,
         deskripsi,
         tersedia,
+        pemilikId: p.id,
         ...(gambar !== undefined ? { gambar } : {}),
       },
     });

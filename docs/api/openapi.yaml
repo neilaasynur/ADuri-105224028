@@ -19,6 +19,8 @@ tags:
     description: Operasi pembacaan relasi Ulasan milik Item
   - name: Cuaca
     description: Operasi konsumsi layanan cuaca eksternal (Open-Meteo)
+  - name: Pengguna
+    description: Operasi manajemen daftar pengguna (khusus peran ADMIN)
 
 paths:
   /item:
@@ -65,6 +67,13 @@ paths:
             type: string
             minLength: 1
             maxLength: 80
+        - name: q
+          in: query
+          required: false
+          description: Kata kunci pencarian judul item tersedia (maksimal 50 karakter)
+          schema:
+            type: string
+            maxLength: 50
       responses:
         "200":
           description: Daftar item berhasil diambil
@@ -74,6 +83,8 @@ paths:
                 $ref: "#/components/schemas/ItemCollectionResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -81,7 +92,9 @@ paths:
       tags:
         - Item
       operationId: createItem
-      summary: Menambahkan item baru ke katalog
+      summary: Menambahkan item baru ke katalog (khusus ADMIN)
+      security:
+        - cookieAuth: []
       requestBody:
         required: true
         content:
@@ -103,6 +116,10 @@ paths:
                 $ref: "#/components/schemas/ItemDetailResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
@@ -117,7 +134,9 @@ paths:
       tags:
         - Item
       operationId: getItemById
-      summary: Mengambil detail item beserta daftar ulasannya
+      summary: Mengambil detail item milik pengguna (atau semua untuk ADMIN) beserta daftar ulasannya
+      security:
+        - cookieAuth: []
       responses:
         "200":
           description: Detail item ditemukan
@@ -127,6 +146,8 @@ paths:
                 $ref: "#/components/schemas/ItemWithUlasanResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
         "500":
@@ -136,7 +157,9 @@ paths:
       tags:
         - Item
       operationId: updateItem
-      summary: Memperbarui sebagian data item (minimal satu field)
+      summary: Memperbarui sebagian data item milik pengguna (atau semua untuk ADMIN)
+      security:
+        - cookieAuth: []
       requestBody:
         required: true
         content:
@@ -150,8 +173,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ItemDetailResponse"
-        "400":
-          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -165,12 +188,16 @@ paths:
       tags:
         - Item
       operationId: deleteItem
-      summary: Menghapus item berdasarkan ID
+      summary: Menghapus item milik pengguna (atau semua untuk ADMIN)
+      security:
+        - cookieAuth: []
       responses:
         "204":
           description: Item berhasil dihapus (tanpa body)
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -230,7 +257,58 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
 
+  /pengguna:
+    get:
+      tags:
+        - Pengguna
+      operationId: listUsers
+      summary: Mengambil daftar pengguna terdaftar (khusus ADMIN)
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: Daftar pengguna berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - id
+                        - name
+                        - email
+                        - role
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        email:
+                          type: string
+                          format: email
+                        role:
+                          type: string
+                          enum:
+                            - PENGGUNA
+                            - ADMIN
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: better-auth.session_token
+      description: Cookie sesi HTTP-only yang dikeluarkan oleh Better Auth (/api/auth/sign-in/email)
   parameters:
     ItemIdParam:
       name: id
@@ -482,6 +560,18 @@ components:
   responses:
     BadRequest:
       description: Permintaan tidak valid (parameter atau body JSON rusak)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Unauthorized:
+      description: Autentikasi diperlukan (pengguna belum masuk)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Forbidden:
+      description: Akses ditolak (peran tidak memiliki izin)
       content:
         application/problem+json:
           schema:

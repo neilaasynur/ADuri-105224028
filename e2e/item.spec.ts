@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test.use({ storageState: "playwright/.auth/pengguna1.json" });
+test.use({ storageState: "playwright/.auth/admin.json" });
 
-test("pengguna menambah item dan melihatnya di katalog", async ({ page }) => {
+test("admin menambah item dan melihatnya di katalog", async ({ page }) => {
   await page.goto("/katalog/tambah");
   await page.getByLabel(/Nama \/ Judul Item/).fill("Durian Pelangi Uji E2E");
   await page.getByLabel(/Kategori Item/).selectOption("premium");

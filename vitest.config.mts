@@ -33,7 +33,14 @@ export default defineConfig(({ mode }) => ({
         extends: true,
         test: {
           name: "integrasi",
-          include: ["tests/integrasi/**/*.test.ts"],
+          include: [
+            "tests/integrasi/**/*.test.ts",
+            "tests/api/item.test.ts",
+            "tests/api/item-id.test.ts",
+            "tests/api/aksesitem.test.ts",
+            "tests/api/cuaca.test.ts",
+            "tests/aksi/**/*.test.ts",
+          ],
           env: {
             ...loadEnv(mode, process.cwd(), ""),
             ENCRYPTION_KEY: "kunci-test-32-karakter-sintetis!",

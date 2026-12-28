@@ -49,9 +49,11 @@ export const skemaBuatItemApi = skemaItem
     judul: true,
     kategori: true,
     deskripsi: true,
-    tersedia: true,
   })
   .extend({
+    tersedia: z
+      .boolean({ error: "Status tersedia harus berupa boolean" })
+      .default(true),
     gambar: skemaGambar.optional(),
   });
 

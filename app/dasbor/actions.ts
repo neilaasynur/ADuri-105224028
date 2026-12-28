@@ -54,7 +54,7 @@ export async function buatItem(
     judul: fd.get("judul"),
     kategori: fd.get("kategori"),
     deskripsi: fd.get("deskripsi"),
-    tersedia: String(tersedia),
+    tersedia,
   });
   if (!h.success) {
     return { pesan: "Periksa kembali isian formulir." };

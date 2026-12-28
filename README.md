@@ -237,3 +237,55 @@ npx vitest run __tests__/crypto.test.ts
 - **[`KEPUTUSAN.md`](KEPUTUSAN.md)**: Analisis kebutuhan $\to$ mekanisme $\to$ alasan & alternatif, parameter resmi, analisis bahaya *nonce reuse*, dan prinsip *fail-closed*.
 - **[`EVALUASI.md`](EVALUASI.md)**: Rincian 19 skenario uji (positif, negatif, batas), temuan keamanan, perbaikan, dan evaluasi keterbatasan menuju Tugas 3.
 - **[`AI_LOG.md`](AI_LOG.md)**: Catatan transparansi penggunaan AI generatif dengan format baku rubrik R2.
+
+---
+
+## 🚀 Bagian 6: Milestone `v0.3` — Tugas 3 (API, Layanan Eksternal, Autentikasi, Otorisasi, & Keamanan)
+
+Pada Milestone **`v0.3`**, ADuri dikembangkan dengan antarmuka RESTful API v1, integrasi layanan cuaca eksternal, autentikasi sesi basis data, kontrol akses berbasis peran (RBAC), mitigasi OWASP Top 10:2025, serta pengujian otomatis berlapis (Vitest + Playwright).
+
+### 1. RESTful API v1 & Standar Kesalahan RFC 9457
+Seluruh endpoint berada di `app/api/v1/` dan didokumentasikan pada [`docs/api/openapi.yaml`](docs/api/openapi.yaml). Kesalahan API dikembalikan dalam format **Problem Details (`application/problem+json`)** melalui `lib/problem-details.ts`:
+- `GET /api/v1/item`: Daftar item katalog dengan paginasi, filter (`kategori`, `tersedia`, `cari`), dan pencarian aman `q` (Prisma query builder).
+- `POST /api/v1/item`: Menambahkan item baru ke katalog (terproteksi autentikasi & izin `item:buat` khusus `ADMIN`).
+- `GET /api/v1/item/[id]`, `PATCH /api/v1/item/[id]`, `DELETE /api/v1/item/[id]`: Mengambil, memperbarui, dan menghapus item dengan validasi Zod `strictObject` serta isolasi kepemilikan `pemilikId` (`401` tanpa sesi, `404` jika bukan milik pengguna).
+- `GET /api/v1/item/[id]/ulasan`: Mengambil daftar ulasan pada item terkait.
+- `GET /api/v1/cuaca`: Proksi layanan cuaca eksternal untuk kondisi kebun di wilayah Riau (Kampar).
+- `GET /api/v1/pengguna`: Mengambil daftar pengguna terdaftar (khusus `ADMIN`, izin `pengguna:lihat`, mengembalikan `403` untuk `PENGGUNA`).
+
+### 2. Integrasi Layanan Eksternal (Open-Meteo — Riau)
+- Layanan cuaca di `lib/eksternal/cuaca.ts` mengambil suhu terkini wilayah kebun durian di Riau melalui Open-Meteo (`CUACA_API_URL` di `.env`) dengan batas waktu (*timeout*) dan validasi skema Zod.
+- Komponen `components/KartuCuaca.tsx` menampilkan indikator *loading* (`Suspense`), status suhu terkini, serta penanganan gagal yang informatif bila layanan eksternal tidak terjangkau (*graceful degradation*).
+
+### 3. Autentikasi, Otorisasi, & Keamanan (`docs/keamanan.md`)
+- **Autentikasi:** Better Auth (`lib/auth.ts`) dengan `emailAndPassword` (`scrypt`), cookie sesi `httpOnly`, serta *rate limiting* khusus `/api/auth/sign-in/email` (maksimal 5 percobaan per 60 detik per IP, mengembalikan `429` + `X-Retry-After`).
+- **Otorisasi & Kepemilikan:** Dua peran (`PENGGUNA` dan `ADMIN`) pada `lib/otorisasi.ts` (`deny by default`), diterapkan pada `proxy.ts`, Route Handler, dan Server Actions (`app/dasbor/actions.ts`, `app/katalog/actions.ts`).
+- **Mitigasi OWASP Top 10:2025:** Mencakup **A01** (anti-IDOR), **A02** (*security headers* & CSP di `next.config.ts`), **A03** (`npm audit` & `.github/dependabot.yml`), **A05** (bebas `$queryRawUnsafe` & `dangerouslySetInnerHTML`), **A07** (*rate limiting* login), dan **A09** (log JSON terstruktur tanpa data sensitif di `lib/log-keamanan.ts`). Selengkapnya lihat [`docs/keamanan.md`](docs/keamanan.md).
+
+### 4. Konfigurasi Lingkungan (`.env` & `.env.test`)
+Salin `.env.example` menjadi `.env` (pengembangan) dan `.env.test.example` menjadi `.env.test` (pengujian otomatis pada basis data terpisah `produk_uji`):
+- `DATABASE_URL`: URL koneksi PostgreSQL (`produk_uji` untuk `.env.test`).
+- `BETTER_AUTH_SECRET` & `BETTER_AUTH_URL`: Kunci rahasia sesi dan base URL aplikasi (`http://localhost:3000` atau `http://localhost:3100` saat E2E).
+- `CUACA_API_URL`: Endpoint Open-Meteo untuk koordinat wilayah Riau.
+- `SANDI_UJI`: Kata sandi akun sintetis (`@uji.local`) khusus lingkungan pengujian lokal.
+
+### 5. Menjalankan Aplikasi & Pengujian Otomatis (`v0.3`)
+```bash
+# 1. Pasang dependensi & generate Prisma Client
+npm ci
+npx prisma generate
+
+# 2. Jalankan server pengembangan
+npm run dev
+
+# 3. Pengujian Vitest (Unit + Integrasi pada produk_uji) & Cakupan Kode
+npm run test:unit
+npm run test:integrasi
+npm run test:cakupan
+
+# 4. Reset/Seed DB uji & Jalankan End-to-End Playwright
+npm run e2e
+
+# 5. Audit dependensi produksi
+npm audit --omit=dev --audit-level=high
+```

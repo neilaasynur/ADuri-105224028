@@ -14,10 +14,32 @@ test.describe("tanpa login", () => {
     });
     expect(res.status()).toBe(401);
   });
+
+  test("POST /api/v1/item ditolak 401", async ({ page }) => {
+    const res = await page.request.post("/api/v1/item", {
+      data: {
+        judul: "Tanpa sesi",
+        kategori: "unggulan",
+        deskripsi: "Deskripsi minimal sepuluh karakter.",
+      },
+    });
+    expect(res.status()).toBe(401);
+  });
 });
 
 test.describe("sebagai pengguna1", () => {
   test.use({ storageState: "playwright/.auth/pengguna1.json" });
+
+  test("peran salah: POST /api/v1/item ditolak 403", async ({ page }) => {
+    const res = await page.request.post("/api/v1/item", {
+      data: {
+        judul: "Item Pengguna Biasa",
+        kategori: "unggulan",
+        deskripsi: "Deskripsi minimal sepuluh karakter.",
+      },
+    });
+    expect(res.status()).toBe(403);
+  });
 
   test("peran salah: daftar pengguna ditolak 403", async ({ page }) => {
     const res = await page.request.get("/api/v1/pengguna");

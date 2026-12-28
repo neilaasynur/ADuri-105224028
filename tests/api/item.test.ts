@@ -8,6 +8,10 @@ vi.mock("next/cache", () => ({
   cacheTag: vi.fn(),
 }));
 
+vi.mock("@/lib/dal", () => ({
+  ambilSesi: vi.fn().mockResolvedValue({ id: "u-admin-test", peran: "ADMIN" }),
+}));
+
 import { revalidateTag } from "next/cache";
 import { GET, POST } from "@/app/api/v1/item/route";
 import { prisma } from "@/lib/prisma";
@@ -33,6 +37,16 @@ const dataBaru = {
 beforeEach(async () => {
   await prisma.ulasan.deleteMany();
   await prisma.item.deleteMany();
+  await prisma.user.upsert({
+    where: { id: "u-admin-test" },
+    update: { role: "ADMIN" },
+    create: {
+      id: "u-admin-test",
+      name: "Admin Test",
+      email: "admin-test@uji.local",
+      role: "ADMIN",
+    },
+  });
   await prisma.item.create({
     data: {
       judul: "Durian Tembaga Uji",
