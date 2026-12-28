@@ -80,5 +80,24 @@ Meskipun Milestone v0.2 telah memenuhi seluruh parameter kriptografi simetris, t
 
 ---
 
+## 5. Evaluasi & Hasil Uji Tugas 3 (Milestone `v0.3`)
+
+Pada Milestone `v0.3`, keterbatasan nirsangkal dan pengelolaan kunci dari Tugas 2 telah diselesaikan melalui integrasi **Tanda Tangan Digital Ed25519** dan **`ManajerKunciEd25519`** (`lib/crypto.ts`, `lib/key-manager.ts`, `app/api/v1/nota/`).
+
+### Ringkasan Skenario Uji (`lib/crypto-t3.test.ts` — 9/9 Lulus)
+- **Bagian A — Alur Utama Kunci Publik (6 skenario: 4 positif, 2 negatif):**
+  1. Pembangkitan pasangan kunci dan penandatanganan nota menghasilkan signature Ed25519 valid.
+  2. Verifikasi nota asli dengan kunci publik pasangannya menghasilkan `true`.
+  3. Verifikasi tetap berhasil (`true`) walaupun urutan properti JSON payload diubah (membuktikan sambungan `kanonisasiJson()` T1).
+  4. Alur end-to-end endpoint `POST /api/v1/nota` (`201`) → `POST /api/v1/nota/verifikasi` (`200`, `valid: true`).
+  5. *(Negatif)* Perubahan 1 digit pada `totalRupiah` ditolak (`false` / `422`).
+  6. *(Negatif)* Verifikasi memakai kunci publik salah atau signature rusak mengembalikan `false` (*fail-closed*).
+- **Bagian B — Manajemen Kunci (3 skenario: 1 positif, 2 negatif):**
+  1. Rotasi kunci (`kunci-v1` → `kunci-v2`) menandai `v1` menjadi `'pensiun'` dan nota `v1` tetap dapat diverifikasi.
+  2. *(Negatif)* Pencabutan kunci (`cabutKunci`) langsung menolak verifikasi nota dari kunci tersebut (`403`, `statusKunci: "dicabut"`).
+  3. *(Negatif)* Percobaan menandatangani setelah kunci aktif dicabut melempar `KunciTidakValid` (*fail-closed*).
+
+---
+
 *Disusun oleh: Neila Faaizah Asynur — 105224028*  
-*Repositori: ADuri-105224028 (Tag v0.2)*
+*Repositori: ADuri-105224028 (Tag v0.3)*

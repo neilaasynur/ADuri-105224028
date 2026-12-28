@@ -18,9 +18,14 @@ import {
   createCipheriv,
   createDecipheriv,
   createHmac,
+  createPrivateKey,
+  createPublicKey,
+  generateKeyPairSync,
   hkdfSync,
   randomBytes,
+  sign as cryptoSign,
   timingSafeEqual,
+  verify as cryptoVerify,
 } from 'crypto';
 
 // ─────────────────────────────────────────────────────────────
@@ -506,6 +511,116 @@ export function verifyOrderHMAC(
 
     if (expectedBuf.length !== signatureBuf.length) return false;
     return timingSafeEqual(expectedBuf, signatureBuf);
+  } catch {
+    return false;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// 6. KRIPTOGRAFI KUNCI PUBLIK — TANDA TANGAN DIGITAL Ed25519 (T3)
+// ─────────────────────────────────────────────────────────────
+
+export const NAMA_ENV_ED25519_PRIV = 'ED25519_PRIVATE_KEY';
+export const NAMA_ENV_ED25519_PUB = 'ED25519_PUBLIC_KEY';
+export const NAMA_ENV_ED25519_KID = 'ED25519_KEY_ID';
+
+export interface PasanganKunciEd25519 {
+  keyId: string;
+  publicKeyPem: string;
+  privateKeyPem: string;
+  dibuatPada: string;
+}
+
+export interface NotaBertandaTangan<T extends Record<string, unknown> = Record<string, unknown>> {
+  payload: T;
+  keyId: string;
+  algoritma: 'Ed25519';
+  tandaTangan: string; // base64url
+}
+
+/**
+ * Membangkitkan pasangan kunci Ed25519 (RFC 8032) dalam format SPKI/PKCS#8 PEM.
+ */
+export function bangkitkanPasanganKunciEd25519(keyId: string): PasanganKunciEd25519 {
+  const kid = keyId.trim();
+  if (!kid || !/^[a-zA-Z0-9_-]{2,40}$/.test(kid)) {
+    throw new MasukanTidakValid('keyId hanya boleh berisi huruf, angka, _ atau - (2-40 karakter)');
+  }
+
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519', {
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  });
+
+  return {
+    keyId: kid,
+    publicKeyPem: publicKey,
+    privateKeyPem: privateKey,
+    dibuatPada: new Date().toISOString(),
+  };
+}
+
+/**
+ * Menandatangani payload nota pesanan ADuri menggunakan kunci privat Ed25519.
+ * Data dikanonisasi secara deterministik (kanonisasiJson T1) sebelum ditandatangani.
+ */
+export function tandatanganiNotaEd25519<T extends Record<string, unknown>>(
+  payload: T,
+  privateKeyPem?: string,
+  keyId?: string
+): NotaBertandaTangan<T> {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new MasukanTidakValid('Payload nota wajib berupa objek JSON yang valid');
+  }
+
+  const privRaw = privateKeyPem ?? process.env[NAMA_ENV_ED25519_PRIV];
+  const kid = (keyId ?? process.env[NAMA_ENV_ED25519_KID] ?? 'aduri-ed25519-v1').trim();
+
+  if (!privRaw || !privRaw.includes('PRIVATE KEY')) {
+    throw new KunciTidakValid(
+      `Kunci privat Ed25519 tidak ditemukan atau tidak valid di ${NAMA_ENV_ED25519_PRIV}`
+    );
+  }
+
+  try {
+    const privObj = createPrivateKey(privRaw.replace(/\\n/g, '\n'));
+    const kanonis = kanonisasiJson(payload);
+    const sig = cryptoSign(null, Buffer.from(kanonis, 'utf8'), privObj);
+
+    return {
+      payload,
+      keyId: kid,
+      algoritma: 'Ed25519',
+      tandaTangan: sig.toString('base64url'),
+    };
+  } catch (err) {
+    if (err instanceof KunciTidakValid || err instanceof MasukanTidakValid) throw err;
+    throw new KunciTidakValid('Kunci privat Ed25519 gagal dimuat atau format rusak');
+  }
+}
+
+/**
+ * Memverifikasi tanda tangan digital Ed25519 atas payload nota pesanan.
+ * Bersifat fail-closed: setiap kesalahan format, kunci, atau manipulasi mengembalikan false.
+ */
+export function verifikasiNotaEd25519(
+  payload: Record<string, unknown>,
+  tandaTanganBase64Url: string,
+  publicKeyPem?: string
+): boolean {
+  try {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+    if (!tandaTanganBase64Url || typeof tandaTanganBase64Url !== 'string') return false;
+
+    const pubRaw = publicKeyPem ?? process.env[NAMA_ENV_ED25519_PUB];
+    if (!pubRaw || !pubRaw.includes('PUBLIC KEY')) return false;
+
+    const pubObj = createPublicKey(pubRaw.replace(/\\n/g, '\n'));
+    const kanonis = kanonisasiJson(payload);
+    const sigBuf = Buffer.from(tandaTanganBase64Url, 'base64url');
+    if (sigBuf.length !== 64) return false; // Tanda tangan Ed25519 selalu 64 byte
+
+    return cryptoVerify(null, Buffer.from(kanonis, 'utf8'), pubObj, sigBuf);
   } catch {
     return false;
   }

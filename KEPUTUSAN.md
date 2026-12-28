@@ -95,5 +95,38 @@ Sesuai arahan Slide Pekan 6, komponen T2 diintegrasikan secara organik dengan me
 
 ---
 
+## 6. Tugas 3 (`v0.3`) — Kriptografi Kunci Publik (Ed25519) & Manajemen Kunci
+
+### A. Perbandingan Alternatif Mekanisme Kunci Publik (Minimal 2 Alternatif)
+
+| Kriteria | **Ed25519 (RFC 8032) — DIPILIH** | ECDSA P-256 (NIST) | RSA-PSS 2048-bit |
+| :--- | :--- | :--- | :--- |
+| **Keamanan & Nonce** | Deterministik (tahan terhadap bug RNG/reuse nonce *k*) | Bergantung pada CSPRNG per tanda tangan (reuse *k* membocorkan kunci privat) | Membutuhkan padding OAEP/PSS dan eksponen aman |
+| **Ukuran Kunci & Signature** | Kunci publik 32 byte, signature 64 byte (ringkas di JSON/API) | Kunci publik 65 byte, signature ~64–72 byte (DER) | Kunci publik 256 byte, signature 256 byte (4× lebih besar) |
+| **Performa Server** | Sangat cepat untuk *sign* dan *verify* pada Node.js `crypto` | Cepat, namun verifikasi lebih lambat daripada Ed25519 | Penandatanganan jauh lebih lambat |
+| **Alasan Pemilihan** | Menjamin nirsangkal (*non-repudiation*) untuk nota pesanan ADuri dengan payload ringkas dan bebas risiko kebocoran nonce | Alternatif baik, tetapi memerlukan ketergantungan penuh pada kualitas RNG setiap kali menandatangani | Ukuran payload terlalu besar untuk nota JSON/QRIS dan lebih lambat |
+
+### B. Tabel Peran Kunci & Alur Data
+
+| Komponen / Kunci | Format & Lokasi Penyimpanan | Peran | Siapa yang Boleh Mengakses |
+| :--- | :--- | :--- | :--- |
+| **Kunci Privat Ed25519** (`ED25519_PRIVATE_KEY`) | PKCS#8 PEM; hanya di `.env.local` / environment variable server (tidak di Git) | Menandatangani payload nota pesanan kanonis (`kanonisasiJson()` T1 -> `crypto.sign`) | Hanya server ADuri (`POST /api/v1/nota`) selama kunci berstatus `aktif` |
+| **Kunci Publik Ed25519** (`ED25519_PUBLIC_KEY`) | SPKI PEM; disimpan di registri kunci publik (`lib/key-manager.ts`) berdasarkan `keyId` | Memverifikasi keaslian nota pesanan (`crypto.verify`) | Publik / endpoint verifikasi (`POST /api/v1/nota/verifikasi`) |
+| **Pengenal Kunci** (`keyId`) | String versi (misal `aduri-ed25519-v1`) ikut disematkan di nota | Menentukan kunci publik yang dipakai dan mengecek status kunci (`aktif` / `pensiun` / `dicabut`) | Publik (terbaca pada metadata nota) |
+
+**Alur Data Penandatanganan & Verifikasi (`POST /api/v1/nota` → `POST /api/v1/nota/verifikasi`):**
+1. Klien mengirim detail pesanan (`idPesanan`, `produkSlug`, `jumlah`, `totalRupiah`, `metodePembayaran`) ke `POST /api/v1/nota`.
+2. Server memvalidasi masukan dengan Zod `z.strictObject`, menambahkan stempel waktu `dibuatPada`, lalu menormalkan urutan properti objek menggunakan `kanonisasiJson()` (komponen T1).
+3. `ManajerKunciEd25519` menandatangani byte kanonis dengan kunci privat aktif (`keyId`), menghasilkan `{ payload, keyId, algoritma: "Ed25519", tandaTangan }`.
+4. Saat verifikasi di `POST /api/v1/nota/verifikasi`, server mencari `keyId` di registri publik: jika `dicabut` → ditolak (`403`); jika `aktif`/`pensiun` → diverifikasi dengan kunci publik SPKI PEM (gagal → `422`, cocok → `200`).
+
+### C. Desain Manajemen Siklus Hidup Kunci (`lib/key-manager.ts`)
+1. **Pembangkitan Kunci:** `bangkitkanPasanganKunciEd25519(keyId)` atau skrip `node scripts/buat-kunci-ed25519.mjs <keyId>` membangkitkan pasangan kunci Ed25519 baru via CSPRNG bawaan OpenSSL/Node.js.
+2. **Penyimpanan Aman:** Kunci privat tidak pernah ditulis ke repository atau kode sumber (hanya template kosong di `.env.example`, nilai asli di `.env.local` yang masuk `.gitignore`).
+3. **Rotasi Kunci (`rotasiKunci`):** Saat kunci baru `v2` didaftarkan, status kunci lama `v1` otomatis berubah menjadi `'pensiun'` dan kunci privat `v1` dihapus dari memori penandatanganan aktif. Nota lama `v1` tetap dapat diverifikasi selama masa transisi.
+4. **Pencabutan Kunci (`cabutKunci`):** Jika kunci dicurigai bocor, statusnya diubah menjadi `'dicabut'` (*revoked*). Seluruh verifikasi yang memakai `keyId` tersebut langsung ditolak (`403`, `valid: false`) secara *fail-closed*.
+
+---
+
 *Disusun oleh: Neila Faaizah Asynur — 105224028*  
-*Repositori: ADuri-105224028 (Tag v0.2)*
+*Repositori: ADuri-105224028 (Tag v0.3)*

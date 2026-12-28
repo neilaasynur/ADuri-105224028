@@ -30,6 +30,14 @@ Dokumen ini mencatat seluruh penggunaan AI generatif dalam pengerjaan komponen k
 - Bagian yang diubah    : Uji akses negatif diseimbangkan 8 positif vs 8 negatif; SSH dikonfigurasi `PasswordAuthentication no` dan `PermitRootLogin no`; container dijalankan sebagai `USER node` non-root dengan `cap_drop: ALL`; database diisolasi dalam network privat tanpa expose port publik; seluruh kontrol dipetakan ke risiko RSK-01 s.d. RSK-05
 - Verifikasi         : Verifikasi output `sshd -T`, kepatuhan indeks Lynis 76 (memenuhi target >= 70), pemindaian Trivy 0 CRITICAL pada image akhir, dan validasi skema JSON CycloneDX 1.4
 
+## 2026-12-28 — Tugas 3 Kriptografi (tag v0.3)
+- Tool               : Google Antigravity (Gemini)
+- Tujuan             : Mengintegrasikan tanda tangan digital Ed25519 ke alur nota pesanan ADuri serta membangun fitur manajemen kunci (pembangkitan, penyimpanan aman, rotasi, dan pencabutan)
+- Ringkasan prompt   : "implementasikan tanda tangan digital Ed25519 pada alur utama ADuri, fitur manajemen kunci (rotasi dan pencabutan), 5+2 uji Vitest, serta pembaruan KEPUTUSAN.md dan EVALUASI.md"
+- Bagian yang digunakan : Fungsi `bangkitkanPasanganKunciEd25519`, `tandatanganiNotaEd25519`, `verifikasiNotaEd25519` di `lib/crypto.ts`; kelas `ManajerKunciEd25519` di `lib/key-manager.ts`; endpoint `app/api/v1/nota/route.ts` & `app/api/v1/nota/verifikasi/route.ts`; skrip `scripts/buat-kunci-ed25519.mjs`; serta 9 skenario uji di `lib/crypto-t3.test.ts`
+- Bagian yang diubah    : Kanonisasi deterministik T1 (`kanonisasiJson`) disambungkan ke penandatanganan Ed25519; endpoint verifikasi membedakan penolakan kunci dicabut (`403`) dan tanda tangan tidak valid (`422`); kunci privat dipastikan hanya dimuat dari environment variable
+- Verifikasi         : Seluruh 9 skenario uji di `lib/crypto-t3.test.ts` lulus 100% (6 skenario Bagian A + 3 skenario Bagian B), `npm run test:unit`, `npm run lint`, dan `npx tsc --noEmit` lulus tanpa galat
+
 ---
 
 ## Pernyataan Integritas Akademik
